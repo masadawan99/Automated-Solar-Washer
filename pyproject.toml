@@ -1,0 +1,28 @@
+[project]
+name = "solarwash"
+version = "0.1.0"
+description = "Automated Solar Wash Sensor — solar panel soiling detection, decision engine, and inspection reporting."
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = [
+    "streamlit>=1.50.0",
+    "onnxruntime>=1.19.0",
+    "huggingface_hub>=0.25.0",
+    "pillow>=10.4.0",
+    "numpy>=1.26.0",
+    "pandas>=2.2.0",
+    "scikit-learn>=1.5.0",
+    "joblib>=1.4.0",
+    "fpdf2>=2.7.9",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "W"]
