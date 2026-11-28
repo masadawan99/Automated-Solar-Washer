@@ -20,19 +20,27 @@
 
 ## Model Comparison Summary
 
-> Populate the table below from `docs/results/nb01_classical_comparison.csv`, `docs/results/nb02_vision_comparison.csv`, and `docs/results/nb03_cross_dataset_eval.csv` after running the notebooks on Kaggle.
+All metrics below are computed on the deduplicated dataset (`2,207` unique images after removing `198` exact SHA-256 and `157` near `dHash <= 4` duplicates including `19` cross-class collisions from `2,562` raw images) using the shared stratified 80/20 `split_manifest.csv` (`1,765` Train-Val / `442` Hold-out Test, `seed=42`).
 
 | Stage | Model / Variant | Val/CV F1 | Test Acc | Test F1 | Test F2 | Test ROC-AUC | Notes |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| NB01 | `DummyClassifier (Majority)` | `[TBD]` | `[TBD]` | `[TBD]` | `[TBD]` | `[TBD]` | Accuracy trap baseline |
-| NB01 | Best Track A Classical | `[TBD]` | `[TBD]` | `[TBD]` | `[TBD]` | `[TBD]` | Zero-torch Streamlit fallback |
-| NB01 | Best Track B Classical | `[TBD]` | `[TBD]` | `[TBD]` | `[TBD]` | `[TBD]` | Frozen MobileNetV3 features |
-| NB02 | Zero-Shot `CLIP ViT-B/32` | `[TBD]` | `[TBD]` | `[TBD]` | `[TBD]` | `[TBD]` | No fine-tuning |
-| NB02 | `mobilenetv3_large_100` | `[TBD]` | `[TBD]` | `[TBD]` | `[TBD]` | `[TBD]` | Fine-tuned CNN |
-| NB02 | `efficientnet_b0` | `[TBD]` | `[TBD]` | `[TBD]` | `[TBD]` | `[TBD]` | Fine-tuned CNN |
-| NB02 | `deit_small_patch16_224` | `[TBD]` | `[TBD]` | `[TBD]` | `[TBD]` | `[TBD]` | Fine-tuned ViT |
-| NB02 | Deployed `solarwash_int8.onnx` | — | `[TBD]` | `[TBD]` | `[TBD]` | `[TBD]` | Quantized ONNX CPU runtime |
-| NB03 | External Cross-Dataset Eval | — | `[TBD]` | `[TBD]` | `[TBD]` | `[TBD]` | Unseen deduplicated photos |
+| NB01 | `DummyClassifier (Majority)` | `0.0000` | `60.63%` | `0.0000` | `0.0000` | `0.5000` | Accuracy trap baseline |
+| NB01 | Track A `RandomForestClassifier` (Var 1) | `0.6629` | `74.21%` | `0.6984` | `0.7333` | `0.8220` | Zero-torch Streamlit fallback ($\tau^*=0.37$) |
+| NB01 | Track B `RandomForestClassifier` (Var 1) | `0.6416` | `78.51%` | `0.7368` | `0.7531` | `0.8578` | Frozen MobileNetV3 features ($\tau^*=0.41$) |
+| NB02 | Zero-Shot `CLIP ViT-B/32` | — | `67.42%` | `0.5765` | `0.5684` | `0.7079` | No fine-tuning ($\tau^*=0.15$; `@0.50`: Acc `65.84%`, F1 `0.2705`) |
+| NB02 | `efficientnet_b0` | — | `76.02%` | `0.6901` | `0.6829` | `0.8342` | Fine-tuned CNN ($\tau^*=0.84$; `@0.50`: F1 `0.7181`) |
+| NB02 | `mobilenetv3_large_100` | — | `81.45%` | `0.7670` | `0.7723` | `0.8631` | Fine-tuned CNN ($\tau^*=0.43$; `@0.50`: Acc `81.90%`, F1 `0.7701`) |
+| NB02 | **`deit_small_patch16_224` (Winner, FP32)** | — | **`85.07%`** | **`0.8047`** | **`0.7907`** | **`0.9204`** | Best fine-tuned ViT ($\tau^*=0.47$; `@0.50`: Acc `85.52%`, F1 `0.8095`, `82.77 MB`, `54.73 ms/img`) |
+| NB02 | **Deployed `solarwash_int8.onnx`** | — | **`85.75%`** | **`0.8152`** | **`0.8053`** | **`0.9198`** | **Winning INT8 runtime** ($\tau^*=0.47$, `22.13 MB`, `43.22 ms/img` CPU, parity passed) |
+| NB03 | External Cross-Dataset Eval (`n=93`) | — | `91.40%` | `0.6000` | `0.7317` | `0.9668` | Unseen `pythonafroz` after removing 290 duplicates (`86` Clean, `7` Dusty; `69.23 ms/img`) |
+
+**Winning Model Justification:** `deit_small_patch16_224` exported to **`solarwash_int8.onnx`** achieved the highest hold-out Test Accuracy (`85.75%`), F1 (`0.8152`), F2 (`0.8053`), and ROC-AUC (`0.9198`), while dynamic INT8 quantization shrank model size **3.74×** (`82.77 MB` -> `22.13 MB`) and sped up CPU inference by **21%** (`54.73` -> `43.22 ms/img`).
+
+### Saved Results & Charts (`docs/results/`)
+- [nb01_classical_comparison.csv](docs/results/nb01_classical_comparison.csv), [nb01_var1_vs_var2.png](docs/results/nb01_var1_vs_var2.png), [nb01_confusion_matrices.png](docs/results/nb01_confusion_matrices.png)
+- [nb02_vision_comparison.csv](docs/results/nb02_vision_comparison.csv), [nb02_roc_pr_curves.png](docs/results/nb02_roc_pr_curves.png), [nb02_fp32_vs_int8_parity.png](docs/results/nb02_fp32_vs_int8_parity.png)
+- [nb03_cross_dataset_eval.csv](docs/results/nb03_cross_dataset_eval.csv), [nb03_dedup_log.json](docs/results/nb03_dedup_log.json), [nb03_confusion_matrix.png](docs/results/nb03_confusion_matrix.png), [nb03_failure_cases.png](docs/results/nb03_failure_cases.png)
+- Pre-trained & quantized weights are hosted publicly on Hugging Face Hub at `death-schythe/solarwash-models`.
 
 ---
 

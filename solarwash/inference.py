@@ -17,6 +17,8 @@ from PIL import Image
 from solarwash.features import extract_batch_features
 from solarwash.io_utils import IMAGENET_MEAN, IMAGENET_STD, preprocess_batch
 
+DEFAULT_HF_REPO_ID = "death-schythe/solarwash-models"
+
 DEFAULT_CONFIG: dict[str, Any] = {
     "arch": "deit_small_patch16_224",
     "input_size": 224,
@@ -52,6 +54,8 @@ def resolve_runtime_settings() -> dict[str, str | None]:
         hf_user = _read_st_secret("HF_USER") or os.environ.get("HF_USER")
         if hf_user:
             hf_repo_id = f"{hf_user}/solarwash-models"
+    if not hf_repo_id:
+        hf_repo_id = DEFAULT_HF_REPO_ID
 
     hf_token = (
         _read_st_secret("HF_TOKEN")

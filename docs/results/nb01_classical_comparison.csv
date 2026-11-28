@@ -1,0 +1,19 @@
+track,model,variation,cv10_acc,cv10_f1,cv10_roc_auc,tau_star_f1,tau_f2,test_acc_05,test_prec_05,test_rec_05,test_f1_05,test_f2_05,test_roc_auc,test_acc_tau,test_f1_tau,test_f2_tau
+Track B (Frozen MobileNetV3),RandomForestClassifier,Var 1: Unweighted,0.7734,0.6416,0.8535,0.41,0.3,0.7692,0.8396,0.5115,0.6357,0.5549,0.8578,0.7851,0.7368,0.7531
+Track B (Frozen MobileNetV3),RandomForestClassifier,Var 2: Balanced,0.7694,0.629,0.8512,0.42,0.3,0.7466,0.8523,0.431,0.5725,0.4783,0.8511,0.7805,0.7188,0.7151
+Track B (Frozen MobileNetV3),Calibrated LinearSVC,Var 2: Balanced,0.7416,0.577,0.8268,0.38,0.29,0.7353,0.8353,0.408,0.5483,0.4545,0.8189,0.7511,0.7179,0.7675
+Track B (Frozen MobileNetV3),Calibrated LinearSVC,Var 1: Unweighted,0.7411,0.5757,0.8264,0.38,0.29,0.7443,0.8588,0.4195,0.5637,0.4673,0.8194,0.7511,0.7165,0.7637
+Track A (Handcrafted HSV+LAB+HOG),RandomForestClassifier,Var 1: Unweighted,0.7643,0.6629,0.8282,0.37,0.24,0.7353,0.7244,0.5287,0.6113,0.5589,0.822,0.7421,0.6984,0.7333
+Track B (Frozen MobileNetV3),LogisticRegression,Var 1: Unweighted,0.7507,0.6825,0.8029,0.26,0.15,0.7489,0.674,0.7011,0.6873,0.6956,0.7846,0.7376,0.6947,0.7317
+Track B (Frozen MobileNetV3),LogisticRegression,Var 2: Balanced,0.7462,0.6827,0.8026,0.29,0.15,0.7421,0.6613,0.7069,0.6833,0.6973,0.7843,0.7353,0.6929,0.7309
+Track A (Handcrafted HSV+LAB+HOG),RandomForestClassifier,Var 2: Balanced,0.7581,0.6503,0.8264,0.37,0.2,0.7285,0.7328,0.4885,0.5862,0.5234,0.8185,0.7376,0.6865,0.7119
+Track A (Handcrafted HSV+LAB+HOG),KNeighborsClassifier (k=7),Standard,0.7105,0.5941,0.7687,0.29,0.15,0.7081,0.6718,0.5057,0.577,0.532,0.7539,0.69,0.6514,0.6995
+Track A (Handcrafted HSV+LAB+HOG),LogisticRegression,Var 1: Unweighted,0.7229,0.637,0.7794,0.26,0.15,0.7127,0.6577,0.5632,0.6068,0.5799,0.7715,0.6561,0.6398,0.715
+Track A (Handcrafted HSV+LAB+HOG),LogisticRegression,Var 2: Balanced,0.7139,0.6515,0.7793,0.36,0.15,0.7036,0.6138,0.6667,0.6391,0.6554,0.7725,0.6561,0.6346,0.7036
+Track A (Handcrafted HSV+LAB+HOG),Calibrated LinearSVC,Var 2: Balanced,0.6986,0.4865,0.7699,0.38,0.28,0.6991,0.7733,0.3333,0.4659,0.3761,0.7773,0.6697,0.6313,0.6808
+Track B (Frozen MobileNetV3),GaussianNB,Standard,0.6448,0.6468,0.7386,0.64,0.15,0.6109,0.5035,0.8161,0.6228,0.726,0.6923,0.6176,0.6269,0.7282
+Track B (Frozen MobileNetV3),KNeighborsClassifier (k=7),Standard,0.7099,0.6213,0.7719,0.29,0.15,0.6946,0.6211,0.5747,0.597,0.5834,0.7427,0.6448,0.6253,0.6961
+Track A (Handcrafted HSV+LAB+HOG),GaussianNB,Standard,0.6238,0.6438,0.7696,0.76,0.39,0.6131,0.5052,0.8333,0.6291,0.7375,0.7266,0.6109,0.6228,0.726
+Track A (Handcrafted HSV+LAB+HOG),Calibrated LinearSVC,Var 1: Unweighted,0.6963,0.4796,0.771,0.38,0.28,0.7149,0.8077,0.3621,0.5,0.407,0.7779,0.6606,0.6212,0.6699
+Track A (Handcrafted HSV+LAB+HOG),DummyClassifier (Majority),Baseline,0.6062,0.0,0.5,0.15,0.15,0.6063,0.0,0.0,0.0,0.0,0.5,0.6063,0.0,0.0
+Track B (Frozen MobileNetV3),DummyClassifier (Majority),Baseline,0.6062,0.0,0.5,0.15,0.15,0.6063,0.0,0.0,0.0,0.0,0.5,0.6063,0.0,0.0
