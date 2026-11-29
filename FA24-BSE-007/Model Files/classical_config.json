@@ -1,8 +1,0 @@
-{
-  "arch": "RandomForestClassifier (Var 1: Unweighted)",
-  "track": "Track A Handcrafted",
-  "threshold": 0.37,
-  "test_f1": 0.6984,
-  "test_accuracy": 0.7421,
-  "test_roc_auc": 0.822
-}

@@ -8,11 +8,13 @@ venv/
 .env
 .streamlit/secrets.toml
 
-# Datasets & trained model artifacts (shipped in Classroom bundle, not Git)
+# Datasets & trained model artifacts
 data/
 models/
 *.onnx
 *.pkl
+!FA24-BSE-007/Model Files/best_model.onnx
+!FA24-BSE-007/Model Files/best_model.pkl
 *.pth
 *.pt
 *.zip

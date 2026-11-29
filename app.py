@@ -122,6 +122,13 @@ def _inject_custom_css() -> None:
             margin: 0.25rem 0 0 0;
             letter-spacing: 0.01em;
         }
+        .sw-desc {
+            font-size: 0.92rem;
+            color: #94A3B8;
+            margin: 0.45rem 0 0 0;
+            max-width: 780px;
+            line-height: 1.5;
+        }
         .sw-verdict {
             border-radius: 12px;
             padding: 1rem 1.25rem;
@@ -435,6 +442,11 @@ def main() -> None:
         <div class="sw-header">
             <h1 class="sw-title">Automated Solar Wash</h1>
             <p class="sw-subtitle">Dirty Solar Panel Detect</p>
+            <p class="sw-desc">
+                Upload single rooftop solar panel photos or a ZIP batch to classify clean versus dusty modules
+                using a quantized DeiT-Small Vision Transformer (ONNX INT8). Adjust cleaning sensitivity in real
+                time, inspect localized dust heatmaps, estimate PKR payback savings, and export CSV or PDF reports.
+            </p>
         </div>
         """,
         unsafe_allow_html=True,
@@ -504,8 +516,8 @@ def main() -> None:
                         )
             else:
                 st.info(
-                    "`assets/demo_rooftop/` has no test images yet. Add `.jpg`/`.png`/`.webp` "
-                    "samples there or run `python scripts/build_demo_pack.py`."
+                    "`assets/demo_rooftop/` has no test images yet. Ensure sample `.jpg`/`.png`/`.webp` "
+                    "images exist in `assets/demo_rooftop/`."
                 )
                 if st.button(
                     "Run Synthetic Preview Demo",

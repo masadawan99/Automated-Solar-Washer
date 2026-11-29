@@ -1,5 +1,0 @@
-model,family,tau_star,tau_f2,test_acc_05,test_prec_05,test_rec_05,test_f1_05,test_f2_05,test_roc_auc,test_acc_tau,test_f1_tau,test_f2_tau
-deit_small_patch16_224,Vision Transformer (DeiT-Small),0.47,0.15,0.8552,0.8395,0.7816,0.8095,0.7925,0.9204,0.8507,0.8047,0.7907
-mobilenetv3_large_100,CNN (MobileNetV3-Large),0.43,0.16,0.819,0.7701,0.7701,0.7701,0.7701,0.8631,0.8145,0.767,0.7723
-efficientnet_b0,CNN (EfficientNet-B0),0.84,0.3,0.7602,0.6683,0.7759,0.7181,0.7517,0.8342,0.7602,0.6901,0.6829
-openai/clip-vit-base-patch32,Zero-Shot VLM,0.15,0.15,0.6584,0.8485,0.1609,0.2705,0.192,0.7079,0.6742,0.5765,0.5684
