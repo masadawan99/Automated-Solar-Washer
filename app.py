@@ -1,8 +1,9 @@
-"""SolarWash — Automated Solar Wash Sensor Streamlit Web Application."""
+"""Automated Solar Wash — Dirty Solar Panel Detect Streamlit Web Application."""
 
 from __future__ import annotations
 
 import hashlib
+import html
 import io
 import time
 from pathlib import Path
@@ -25,7 +26,7 @@ IMAGE_EXTS = {".jpg", ".jpeg", ".png", ".webp"}
 
 
 class _PreviewMockDetector:
-    """Deterministic lightweight mock detector for local UI preview before Kaggle weights exist."""
+    """Deterministic lightweight mock detector for local UI preview before weights exist."""
 
     arch = "ui_preview_mock (no weights loaded)"
     backend = "mock_preview"
@@ -52,6 +53,21 @@ def load_detector() -> tuple[SolarWashDetector | None, str | None]:
         return None, str(exc)
 
 
+@st.cache_data(show_spinner=False)
+def _load_demo_thumbnails(paths: tuple[str, ...]) -> list[tuple[str, bytes]]:
+    """Load lightweight JPEG thumbnails for the repository test assets gallery."""
+    thumbs: list[tuple[str, bytes]] = []
+    for path_str in paths:
+        path = Path(path_str)
+        with Image.open(path) as img:
+            rgb = img.convert("RGB")
+            rgb.thumbnail((320, 240))
+            buf = io.BytesIO()
+            rgb.save(buf, format="JPEG", quality=82)
+        thumbs.append((path.name, buf.getvalue()))
+    return thumbs
+
+
 def _generate_synthetic_preview_items() -> list[tuple[str, bytes]]:
     items: list[tuple[str, bytes]] = []
     specs = [
@@ -75,170 +91,428 @@ def _generate_synthetic_preview_items() -> list[tuple[str, bytes]]:
     return items
 
 
+def _inject_custom_css() -> None:
+    st.markdown(
+        """
+        <style>
+        .block-container {
+            padding-top: 1.75rem;
+            padding-bottom: 3rem;
+            max-width: 1280px;
+        }
+        [data-testid="stVerticalBlockBorderWrapper"] {
+            border-radius: 12px;
+            border-color: rgba(148, 163, 184, 0.16);
+        }
+        .sw-header {
+            margin-bottom: 0.9rem;
+        }
+        .sw-title {
+            font-size: 2.15rem;
+            font-weight: 700;
+            letter-spacing: -0.02em;
+            color: #F8FAFC;
+            margin: 0;
+            line-height: 1.15;
+        }
+        .sw-subtitle {
+            font-size: 1.02rem;
+            font-weight: 500;
+            color: #F59E0B;
+            margin: 0.25rem 0 0 0;
+            letter-spacing: 0.01em;
+        }
+        .sw-verdict {
+            border-radius: 12px;
+            padding: 1rem 1.25rem;
+            margin-bottom: 1rem;
+            border: 1px solid rgba(148, 163, 184, 0.16);
+        }
+        .sw-verdict-wash {
+            border-left: 4px solid #EF4444;
+            background: rgba(239, 68, 68, 0.12);
+        }
+        .sw-verdict-spot {
+            border-left: 4px solid #F59E0B;
+            background: rgba(245, 158, 11, 0.12);
+        }
+        .sw-verdict-clean {
+            border-left: 4px solid #10B981;
+            background: rgba(16, 185, 129, 0.12);
+        }
+        .sw-verdict-title {
+            font-size: 1rem;
+            font-weight: 700;
+            color: #F8FAFC;
+            margin: 0 0 0.25rem 0;
+        }
+        .sw-verdict-summary {
+            font-size: 0.92rem;
+            color: #CBD5E1;
+            margin: 0;
+        }
+        .sw-roi-grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 0.75rem;
+        }
+        .sw-roi-tile {
+            background: rgba(15, 23, 42, 0.75);
+            border: 1px solid rgba(148, 163, 184, 0.18);
+            border-radius: 10px;
+            padding: 0.85rem 1rem;
+        }
+        .sw-roi-label {
+            font-size: 0.78rem;
+            color: #94A3B8;
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+            margin-bottom: 0.25rem;
+        }
+        .sw-roi-value {
+            font-size: 1.35rem;
+            font-weight: 700;
+            color: #F8FAFC;
+            line-height: 1.2;
+        }
+        .sw-roi-highlight {
+            color: #FBBF24;
+        }
+        .sw-roi-callout {
+            margin-top: 0.75rem;
+            padding: 0.65rem 0.9rem;
+            border-radius: 8px;
+            background: rgba(245, 158, 11, 0.1);
+            border: 1px solid rgba(245, 158, 11, 0.28);
+            color: #FDE68A;
+            font-size: 0.88rem;
+            font-weight: 500;
+        }
+        .sw-panel-head {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 0.5rem;
+            margin: 0.35rem 0 0.45rem 0;
+        }
+        .sw-panel-id {
+            font-size: 0.95rem;
+            font-weight: 700;
+            color: #F8FAFC;
+        }
+        .sw-badge {
+            display: inline-block;
+            border-radius: 999px;
+            font-size: 0.78rem;
+            font-weight: 600;
+            padding: 0.18rem 0.6rem;
+            white-space: nowrap;
+        }
+        .sw-badge-heavy {
+            background: rgba(239, 68, 68, 0.18);
+            color: #FCA5A5;
+            border: 1px solid rgba(239, 68, 68, 0.4);
+        }
+        .sw-badge-moderate {
+            background: rgba(249, 115, 22, 0.18);
+            color: #FDBA74;
+            border: 1px solid rgba(249, 115, 22, 0.4);
+        }
+        .sw-badge-borderline {
+            background: rgba(245, 158, 11, 0.18);
+            color: #FDE68A;
+            border: 1px solid rgba(245, 158, 11, 0.4);
+        }
+        .sw-badge-clean {
+            background: rgba(16, 185, 129, 0.18);
+            color: #6EE7B7;
+            border: 1px solid rgba(16, 185, 129, 0.4);
+        }
+        </style>
+        """,
+        unsafe_allow_html=True,
+    )
+
+
+def _init_session_state() -> None:
+    st.session_state.setdefault("roi_enabled", True)
+    st.session_state.setdefault("roi_array_kw", float(DEFAULT_ECONOMICS["array_kw"]))
+    st.session_state.setdefault("roi_tariff", float(DEFAULT_ECONOMICS["tariff_pkr_per_kwh"]))
+    st.session_state.setdefault("roi_wash_cost", float(DEFAULT_ECONOMICS["wash_cost_pkr"]))
+    st.session_state.setdefault("roi_sun_hours", float(DEFAULT_ECONOMICS["peak_sun_hours"]))
+    st.session_state.setdefault("roi_soiling_pct", float(DEFAULT_ECONOMICS["soiling_loss_pct"]))
+
+
 def _render_verdict_banner(audit: ArrayAuditResult) -> None:
     if audit.array_verdict == "WASH_NOW":
-        st.error(f"🔴 **WASH RECOMMENDED NOW** — {audit.verdict_summary}")
+        css_cls = "sw-verdict-wash"
+        title = "WASH RECOMMENDED NOW"
     elif audit.array_verdict == "SPOT_CLEAN":
-        st.warning(f"🟡 **SPOT-CLEAN FLAGGED PANELS** — {audit.verdict_summary}")
+        css_cls = "sw-verdict-spot"
+        title = "SPOT-CLEAN FLAGGED PANELS"
     else:
-        st.success(f"🟢 **NO WASH NEEDED — SAVE WATER** — {audit.verdict_summary}")
+        css_cls = "sw-verdict-clean"
+        title = "NO WASH NEEDED — SAVE WATER"
+
+    summary = html.escape(audit.verdict_summary)
+    st.markdown(
+        f"""
+        <div class="sw-verdict {css_cls}">
+            <p class="sw-verdict-title">{title}</p>
+            <p class="sw-verdict-summary">{summary}</p>
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
 
 
-def _severity_badge(severity: str) -> str:
-    badges = {
-        "HEAVY_DUST": "🔴 Heavy Dust",
-        "MODERATE_DUST": "🟠 Moderate Dust",
-        "BORDERLINE": "🟡 Borderline",
-        "CLEAN": "🟢 Clean",
+def _severity_badge_html(severity: str) -> str:
+    styles = {
+        "HEAVY_DUST": ("sw-badge-heavy", "Heavy Dust"),
+        "MODERATE_DUST": ("sw-badge-moderate", "Moderate Dust"),
+        "BORDERLINE": ("sw-badge-borderline", "Borderline"),
+        "CLEAN": ("sw-badge-clean", "Clean"),
     }
-    return badges.get(severity, severity)
+    cls, label = styles.get(severity, ("sw-badge-borderline", html.escape(severity)))
+    return f'<span class="sw-badge {cls}">{label}</span>'
+
+
+def _format_asset_label(filename: str) -> str:
+    stem = Path(filename).stem
+    if stem.startswith("demo_"):
+        stem = stem[len("demo_") :]
+    return stem.replace("_", " ").title()
+
+
+def _render_roi_card(audit: ArrayAuditResult) -> None:
+    with st.container(border=True):
+        h_left, h_right = st.columns([3, 1], vertical_alignment="center")
+        with h_left:
+            st.markdown("#### ROI & PKR Savings Calculator")
+        with h_right:
+            st.toggle("Enable ROI", key="roi_enabled")
+
+        if not st.session_state["roi_enabled"] or not audit.economics:
+            st.caption("Enable ROI above to estimate daily kWh loss, PKR impact, and payback days.")
+            return
+
+        econ = audit.economics
+        in_col, out_col = st.columns([1.1, 1.3], gap="large")
+
+        with in_col:
+            r1a, r1b = st.columns(2)
+            r1a.number_input("Array Size (kW)", min_value=0.0, step=1.0, key="roi_array_kw")
+            r1b.number_input(
+                "Peak Sun Hours / day",
+                min_value=0.0,
+                max_value=12.0,
+                step=0.5,
+                key="roi_sun_hours",
+            )
+            r2a, r2b = st.columns(2)
+            r2a.number_input("Tariff (PKR / kWh)", min_value=0.0, step=5.0, key="roi_tariff")
+            r2b.number_input("Wash Cost (PKR)", min_value=0.0, step=250.0, key="roi_wash_cost")
+            st.slider(
+                "Assumed Soiling Loss (%)",
+                min_value=0.0,
+                max_value=60.0,
+                step=1.0,
+                key="roi_soiling_pct",
+            )
+
+        with out_col:
+            payback_str = (
+                f"{econ['payback_days']:.1f} days"
+                if econ["payback_days"] is not None
+                else "No Wash Needed"
+            )
+            st.markdown(
+                f"""
+                <div class="sw-roi-grid">
+                    <div class="sw-roi-tile">
+                        <div class="sw-roi-label">Est. Daily Loss (Energy)</div>
+                        <div class="sw-roi-value">{econ["est_daily_loss_kwh"]:.2f} kWh</div>
+                    </div>
+                    <div class="sw-roi-tile">
+                        <div class="sw-roi-label">Est. Daily Loss (PKR)</div>
+                        <div class="sw-roi-value">PKR {econ["est_daily_loss_pkr"]:,.0f}</div>
+                    </div>
+                    <div class="sw-roi-tile">
+                        <div class="sw-roi-label">Est. 30-Day Loss</div>
+                        <div class="sw-roi-value sw-roi-highlight">
+                            PKR {econ["est_monthly_loss_pkr"]:,.0f}
+                        </div>
+                    </div>
+                    <div class="sw-roi-tile">
+                        <div class="sw-roi-label">Est. Wash Payback</div>
+                        <div class="sw-roi-value sw-roi-highlight">{payback_str}</div>
+                    </div>
+                </div>
+                """,
+                unsafe_allow_html=True,
+            )
+
+            monthly_loss = float(econ["est_monthly_loss_pkr"])
+            wash_cost = float(econ["wash_cost_pkr"])
+            if monthly_loss > 0.0:
+                net_30d = monthly_loss - wash_cost
+                if net_30d > 0.0:
+                    callout = (
+                        f"Estimated 30-day net recovery after wash cost: PKR {net_30d:,.0f}"
+                    )
+                else:
+                    callout = (
+                        "Wash cost exceeds 30-day loss; consider waiting or spot-cleaning."
+                    )
+            else:
+                callout = (
+                    "No soiling loss detected at the current threshold — "
+                    "no wash expenditure needed."
+                )
+
+            st.markdown(
+                f'<div class="sw-roi-callout">{html.escape(callout)}</div>',
+                unsafe_allow_html=True,
+            )
+            st.caption(econ["disclaimer"])
 
 
 def main() -> None:
     st.set_page_config(
-        page_title="SolarWash — Automated Solar Wash Sensor",
+        page_title="Automated Solar Wash — Dirty Solar Panel Detect",
         page_icon="☀️",
         layout="wide",
+        initial_sidebar_state="expanded",
     )
-
-    st.title("☀️ SolarWash — Automated Solar Wash Sensor")
-    st.caption(
-        "Inspection & Wash/No-Wash Decision Assistant for Rooftop & Commercial Solar Arrays"
-    )
+    _inject_custom_css()
+    _init_session_state()
 
     detector, load_error = load_detector()
 
     with st.sidebar:
-        st.header("Inspection Controls")
-        if detector is not None:
-            st.success(f"**Model:** `{detector.arch}`")
-            st.caption(
-                f"Backend: `{detector.backend}` | Default tau*: `{detector.default_threshold:.2f}`"
-            )
-            active_detector = detector
-        else:
-            st.warning("No ONNX/classical weights found locally or on Hugging Face Hub yet.")
-            use_preview = st.checkbox("Preview UI with Mock Scores", value=False)
-            active_detector = _PreviewMockDetector() if use_preview else None
-            if load_error:
-                with st.expander("Model loader details"):
-                    st.code(load_error)
+        st.header("Controls")
+
+        with st.container(border=True):
+            if detector is not None:
+                st.success(f"**Model Ready:** `{detector.arch}`")
+                st.caption(
+                    f"Backend: `{detector.backend}`  |  "
+                    f"Default tau*: `{detector.default_threshold:.2f}`"
+                )
+                active_detector = detector
+            else:
+                st.warning("No ONNX/classical weights found locally or on Hugging Face Hub.")
+                use_preview = st.checkbox("Preview UI with Mock Scores", value=False)
+                active_detector = _PreviewMockDetector() if use_preview else None
+                if load_error:
+                    with st.expander("Model loader details"):
+                        st.code(load_error)
 
         default_tau = active_detector.default_threshold if active_detector is not None else 0.50
-        if "threshold_slider" not in st.session_state:
-            st.session_state["threshold_slider"] = float(default_tau)
+        st.session_state.setdefault("threshold_slider", float(default_tau))
 
-        st.subheader("Cleaning Sensitivity (tau)")
-        c1, c2, c3 = st.columns(3)
-        if c1.button("Max Output", use_container_width=True):
-            st.session_state["threshold_slider"] = 0.35
-        if c2.button("Balanced", use_container_width=True):
-            st.session_state["threshold_slider"] = float(default_tau)
-        if c3.button("Water Saver", use_container_width=True):
-            st.session_state["threshold_slider"] = 0.65
+        with st.container(border=True):
+            st.subheader("Cleaning Sensitivity (tau)")
+            c1, c2, c3 = st.columns(3)
+            if c1.button("Max Output", width="stretch"):
+                st.session_state["threshold_slider"] = 0.35
+            if c2.button("Balanced", width="stretch"):
+                st.session_state["threshold_slider"] = float(default_tau)
+            if c3.button("Water Saver", width="stretch"):
+                st.session_state["threshold_slider"] = 0.65
 
-        threshold = st.slider(
-            "Wash threshold (tau)",
-            min_value=0.05,
-            max_value=0.95,
-            step=0.01,
-            key="threshold_slider",
-            help="Lower tau catches lighter dust (maximizes kWh); higher tau saves water.",
-        )
+            threshold = st.slider(
+                "Wash threshold (tau)",
+                min_value=0.05,
+                max_value=0.95,
+                step=0.01,
+                key="threshold_slider",
+            )
+            st.caption("Lower tau catches lighter dust; higher tau saves water.")
 
-        with st.expander("💰 ROI / PKR Savings Calculator", expanded=True):
-            enable_econ = st.checkbox("Include PKR economics estimate", value=True)
-            array_kw = st.number_input(
-                "Array Size (kW)", min_value=0.0, value=DEFAULT_ECONOMICS["array_kw"], step=1.0
-            )
-            tariff_pkr = st.number_input(
-                "Tariff (PKR / kWh)",
-                min_value=0.0,
-                value=DEFAULT_ECONOMICS["tariff_pkr_per_kwh"],
-                step=5.0,
-            )
-            wash_cost = st.number_input(
-                "Wash Cost (PKR)",
-                min_value=0.0,
-                value=DEFAULT_ECONOMICS["wash_cost_pkr"],
-                step=250.0,
-            )
-            sun_hours = st.number_input(
-                "Peak Sun Hours / day",
-                min_value=0.0,
-                max_value=12.0,
-                value=DEFAULT_ECONOMICS["peak_sun_hours"],
-                step=0.5,
-            )
-            soiling_pct = st.number_input(
-                "Assumed Soiling Loss (%)",
-                min_value=0.0,
-                max_value=60.0,
-                value=DEFAULT_ECONOMICS["soiling_loss_pct"],
-                step=1.0,
-            )
-
-        st.divider()
-        st.info(
-            "**Privacy Notice:** Uploaded or captured photos are processed purely in RAM "
-            "and are never written to disk or sent to third-party APIs."
-        )
-
-    economics_cfg = (
-        {
-            "array_kw": array_kw,
-            "tariff_pkr_per_kwh": tariff_pkr,
-            "wash_cost_pkr": wash_cost,
-            "peak_sun_hours": sun_hours,
-            "soiling_loss_pct": soiling_pct,
-        }
-        if enable_econ
-        else None
+    st.markdown(
+        """
+        <div class="sw-header">
+            <h1 class="sw-title">Automated Solar Wash</h1>
+            <p class="sw-subtitle">Dirty Solar Panel Detect</p>
+        </div>
+        """,
+        unsafe_allow_html=True,
     )
 
-    tab_upload, tab_camera, tab_demo = st.tabs(
-        ["📁 Upload Photos / ZIP", "📷 Take Photo", "⚡ 1-Click Demo Rooftop Batch"]
-    )
+    tab_upload, tab_assets = st.tabs(["Upload Photos / ZIP", "Test Assets"])
 
     pending_items: list[tuple[str, bytes]] | None = None
 
     with tab_upload:
-        files = st.file_uploader(
-            "Upload solar photos (JPG, PNG, WEBP) or a .ZIP archive (max 30 images, 10 MB each)",
-            type=["jpg", "jpeg", "png", "webp", "zip"],
-            accept_multiple_files=True,
-        )
-        if files and st.button("Analyze Uploaded Batch", type="primary"):
-            pending_items = [(f.name, f.getvalue()) for f in files]
+        with st.container(border=True):
+            files = st.file_uploader(
+                "Upload solar panel images (JPG, PNG, WEBP) or a .ZIP archive "
+                "(max 30 images, 10 MB each)",
+                type=["jpg", "jpeg", "png", "webp", "zip"],
+                accept_multiple_files=True,
+            )
+            btn_label = (
+                f"Analyze Uploaded Batch ({len(files)})"
+                if files
+                else "Analyze Uploaded Batch"
+            )
+            if st.button(btn_label, type="primary", disabled=not files):
+                pending_items = [(f.name, f.getvalue()) for f in files]
 
-    with tab_camera:
-        cam_photo = st.camera_input("Capture a solar panel photo")
-        if cam_photo is not None and st.button("Analyze Camera Photo", type="primary"):
-            pending_items = [("camera_capture.jpg", cam_photo.getvalue())]
-
-    with tab_demo:
+    with tab_assets:
         demo_files = (
             sorted(
-                p for p in DEMO_DIR.iterdir()
+                p
+                for p in DEMO_DIR.iterdir()
                 if p.is_file() and p.suffix.lower() in IMAGE_EXTS
             )
             if DEMO_DIR.exists()
             else []
         )
-        if demo_files:
-            st.write(
-                f"Ready: **{len(demo_files)} real hold-out test solar photos** "
-                "in `assets/demo_rooftop/`."
-            )
-            if st.button("Run Demo Rooftop Inspection", type="primary"):
-                pending_items = [(p.name, p.read_bytes()) for p in demo_files]
-        else:
-            st.info(
-                "`assets/demo_rooftop/` has no demo photos yet. Run NB02 on Kaggle and execute "
-                "`python scripts/build_demo_pack.py --zip models/demo_rooftop.zip`."
-            )
-            if st.button("Run Synthetic Preview Demo", disabled=(active_detector is None)):
-                pending_items = _generate_synthetic_preview_items()
+        with st.container(border=True):
+            if demo_files:
+                st.caption(f"{len(demo_files)} test images found in `assets/demo_rooftop/`.")
+                selected_files = [
+                    p
+                    for p in demo_files
+                    if st.session_state.get(f"demo_sel_{p.name}", False)
+                ]
+                a1, a2 = st.columns(2)
+                if a1.button(
+                    f"Run All {len(demo_files)} Test Images",
+                    type="primary",
+                    width="stretch",
+                ):
+                    pending_items = [(p.name, p.read_bytes()) for p in demo_files]
+                if a2.button(
+                    f"Analyze Selected ({len(selected_files)})",
+                    type="secondary",
+                    disabled=not selected_files,
+                    width="stretch",
+                ):
+                    pending_items = [(p.name, p.read_bytes()) for p in selected_files]
+
+                thumbs = _load_demo_thumbnails(tuple(str(p) for p in demo_files))
+                cols = st.columns(4)
+                for idx, (name, thumb_bytes) in enumerate(thumbs):
+                    with cols[idx % 4]:
+                        st.image(thumb_bytes, width="stretch")
+                        st.checkbox(
+                            _format_asset_label(name),
+                            key=f"demo_sel_{name}",
+                        )
+            else:
+                st.info(
+                    "`assets/demo_rooftop/` has no test images yet. Add `.jpg`/`.png`/`.webp` "
+                    "samples there or run `python scripts/build_demo_pack.py`."
+                )
+                if st.button(
+                    "Run Synthetic Preview Demo",
+                    type="primary",
+                    disabled=(active_detector is None),
+                ):
+                    pending_items = _generate_synthetic_preview_items()
 
     if pending_items is not None:
         if active_detector is None:
@@ -269,14 +543,26 @@ def main() -> None:
     batch_hash: str = st.session_state.get("batch_hash", "")
 
     if not inferences:
-        st.markdown(
-            "### Get Started\n"
-            "Select an input tab above to inspect solar panels, adjust the sensitivity slider "
-            "in real time, visualize dust zones, and download a PDF + CSV Cleaning Report."
-        )
+        with st.container(border=True):
+            st.markdown("#### Ready to Inspect")
+            st.write(
+                "Upload rooftop panel photos or a `.zip` archive in **Upload Photos / ZIP**, "
+                "or switch to **Test Assets** to run the repository sample images."
+            )
         return
 
-    # Instant threshold re-evaluation (< 5 ms, zero re-inference)
+    economics_cfg = (
+        {
+            "array_kw": float(st.session_state["roi_array_kw"]),
+            "tariff_pkr_per_kwh": float(st.session_state["roi_tariff"]),
+            "wash_cost_pkr": float(st.session_state["roi_wash_cost"]),
+            "peak_sun_hours": float(st.session_state["roi_sun_hours"]),
+            "soiling_loss_pct": float(st.session_state["roi_soiling_pct"]),
+        }
+        if st.session_state["roi_enabled"]
+        else None
+    )
+
     t_eval = time.perf_counter()
     audit = evaluate_array(
         inferences=inferences,
@@ -291,96 +577,118 @@ def main() -> None:
 
     total_inf_ms = sum(inf.inference_ms for inf in inferences)
     k1, k2, k3, k4 = st.columns(4)
-    k1.metric("Panels Scanned", audit.total_panels)
-    k2.metric("Wash Needed", f"{audit.wash_count} / {audit.total_panels}")
-    k3.metric("% Dusty", f"{audit.dusty_ratio:.0%}")
-    k4.metric("Inference / Re-eval", f"{total_inf_ms:.0f} ms / {re_eval_ms:.2f} ms")
+    k1.metric("Panels Scanned", audit.total_panels, border=True)
+    k2.metric("Wash Needed", f"{audit.wash_count} / {audit.total_panels}", border=True)
+    k3.metric("Dusty Share", f"{audit.dusty_ratio:.0%}", border=True)
+    k4.metric("Inference / Re-eval", f"{total_inf_ms:.0f} ms / {re_eval_ms:.2f} ms", border=True)
 
-    if audit.economics:
-        econ = audit.economics
-        e1, e2, e3, e4 = st.columns(4)
-        e1.metric("Est. Daily Loss (kWh)", f"{econ['est_daily_loss_kwh']:.2f} kWh")
-        e2.metric("Est. Daily Loss (PKR)", f"PKR {econ['est_daily_loss_pkr']:,.0f}")
-        e3.metric("Est. Monthly Loss", f"PKR {econ['est_monthly_loss_pkr']:,.0f}")
-        payback_str = (
-            f"{econ['payback_days']:.1f} days" if econ["payback_days"] is not None else "N/A"
-        )
-        e4.metric("Est. Wash Payback", payback_str)
-        st.caption(f"ℹ️ {econ['disclaimer']}")
+    _render_roi_card(audit)
 
     st.subheader("Panel Inspection Grid")
     dec_by_id = {d.panel_id: d for d in audit.panel_decisions}
-    cols = st.columns(3)
+    grid_cols = st.columns(3)
     for idx, inf in enumerate(inferences):
         dec = dec_by_id[inf.panel_id]
-        with cols[idx % 3]:
-            st.image(inf.thumbnail_bytes, use_container_width=True)
-            st.markdown(f"**{inf.panel_id}**")
-            st.progress(min(1.0, max(0.0, inf.p_dust)), text=f"Soiling prob: {inf.p_dust:.1%}")
-            st.caption(f"{_severity_badge(dec.severity)}  •  Action: **{dec.action}**")
+        with grid_cols[idx % 3]:
+            with st.container(border=True):
+                st.image(inf.thumbnail_bytes, width="stretch")
+                st.markdown(
+                    f'<div class="sw-panel-head">'
+                    f'<span class="sw-panel-id">{html.escape(inf.panel_id)}</span>'
+                    f'{_severity_badge_html(dec.severity)}'
+                    f"</div>",
+                    unsafe_allow_html=True,
+                )
+                st.progress(
+                    min(1.0, max(0.0, inf.p_dust)),
+                    text=f"Soiling prob: {inf.p_dust:.1%}",
+                )
+                st.caption(f"Action: **{dec.action}**")
 
     if active_detector is not None and loaded_images:
-        st.subheader("Visual Dust-Zone Heatmap Inspector")
-        panel_options = [img.panel_id for img in loaded_images]
-        selected_id = st.selectbox("Select a panel to inspect dust concentration", panel_options)
-        selected_loaded = next(img for img in loaded_images if img.panel_id == selected_id)
-        selected_inf = next(inf for inf in inferences if inf.panel_id == selected_id)
+        with st.container(border=True):
+            st.subheader("Visual Dust-Zone Heatmap Inspector")
+            panel_options = [img.panel_id for img in loaded_images]
+            sel_col, btn_col = st.columns([3, 1], vertical_alignment="bottom")
+            selected_id = sel_col.selectbox(
+                "Select panel to inspect dust concentration",
+                panel_options,
+            )
+            generate_clicked = btn_col.button("Generate Heatmap", width="stretch")
 
-        heatmaps_cache: dict[str, Image.Image] = st.session_state.setdefault("heatmaps", {})
-        if st.button("Generate Dust Heatmap"):
-            with st.spinner("Computing 5x5 patch-occlusion dust map..."):
-                overlay, _ = generate_dust_heatmap(
+            selected_loaded = next(img for img in loaded_images if img.panel_id == selected_id)
+            selected_inf = next(inf for inf in inferences if inf.panel_id == selected_id)
+
+            heatmaps_cache: dict[str, Image.Image] = st.session_state.setdefault("heatmaps", {})
+            if generate_clicked:
+                with st.spinner("Computing 5x5 patch-occlusion dust map..."):
+                    overlay, _ = generate_dust_heatmap(
+                        selected_loaded.image,
+                        active_detector,
+                        grid_size=5,
+                        base_prob=selected_inf.p_dust,
+                    )
+                heatmaps_cache[selected_id] = overlay
+
+            if selected_id in heatmaps_cache:
+                h1, h2 = st.columns(2)
+                h1.image(
                     selected_loaded.image,
-                    active_detector,
-                    grid_size=5,
-                    base_prob=selected_inf.p_dust,
+                    caption=f"Original — {selected_id}",
+                    width="stretch",
                 )
-            heatmaps_cache[selected_id] = overlay
+                h2.image(
+                    heatmaps_cache[selected_id],
+                    caption=f"Dust Sensitivity Overlay (p={selected_inf.p_dust:.1%})",
+                    width="stretch",
+                )
 
-        if selected_id in heatmaps_cache:
-            h1, h2 = st.columns(2)
-            h1.image(
-                selected_loaded.image, caption=f"Original — {selected_id}", use_container_width=True
-            )
-            h2.image(
-                heatmaps_cache[selected_id],
-                caption=f"Dust Sensitivity Overlay (p={selected_inf.p_dust:.1%})",
-                use_container_width=True,
-            )
+    with st.container(border=True):
+        st.subheader("Inspection Results & Exports")
+        df_out = pd.DataFrame(
+            [
+                {
+                    "Panel ID": d.panel_id,
+                    "Filename": d.filename,
+                    "Soiling (%)": round(d.p_dust * 100.0, 1),
+                    "Needs Wash": d.needs_wash,
+                    "Severity": d.severity,
+                    "Action": d.action,
+                }
+                for d in audit.panel_decisions
+            ]
+        )
+        st.dataframe(
+            df_out,
+            width="stretch",
+            hide_index=True,
+            column_config={
+                "Soiling (%)": st.column_config.ProgressColumn(
+                    "Soiling Prob",
+                    format="%.1f%%",
+                    min_value=0.0,
+                    max_value=100.0,
+                ),
+            },
+        )
 
-    st.subheader("Inspection Results & Exports")
-    df_out = pd.DataFrame(
-        [
-            {
-                "Panel ID": d.panel_id,
-                "Filename": d.filename,
-                "P(Dusty)": round(d.p_dust, 4),
-                "Needs Wash": d.needs_wash,
-                "Severity": d.severity,
-                "Action": d.action,
-            }
-            for d in audit.panel_decisions
-        ]
-    )
-    st.dataframe(df_out, use_container_width=True, hide_index=True)
-
-    csv_bytes = build_csv_bytes(audit)
-    pdf_bytes = build_pdf_bytes(audit, inferences)
-    d1, d2 = st.columns(2)
-    d1.download_button(
-        "⬇️ Download CSV Report",
-        data=csv_bytes,
-        file_name="solarwash_inspection.csv",
-        mime="text/csv",
-        use_container_width=True,
-    )
-    d2.download_button(
-        "⬇️ Download PDF Inspection Report",
-        data=pdf_bytes,
-        file_name="solarwash_inspection_report.pdf",
-        mime="application/pdf",
-        use_container_width=True,
-    )
+        csv_bytes = build_csv_bytes(audit)
+        pdf_bytes = build_pdf_bytes(audit, inferences)
+        d1, d2 = st.columns(2)
+        d1.download_button(
+            "Download CSV Report",
+            data=csv_bytes,
+            file_name="solarwash_inspection.csv",
+            mime="text/csv",
+            width="stretch",
+        )
+        d2.download_button(
+            "Download PDF Inspection Report",
+            data=pdf_bytes,
+            file_name="solarwash_inspection_report.pdf",
+            mime="application/pdf",
+            width="stretch",
+        )
 
 
 if __name__ == "__main__":
