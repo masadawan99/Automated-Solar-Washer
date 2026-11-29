@@ -5,7 +5,7 @@
 **Instructor:** Dr. Rao Muhammad Adeel Nawab  
 **Live Web App:** `[PASTE YOUR STREAMLIT CLOUD URL HERE]`
 
-`SolarWash` is an end-to-end computer-vision inspection and wash/no-wash decision assistant for rooftop solar arrays. It scores single photos, camera captures, or ZIP batches using a quantized **ONNX INT8** Vision Transformer (`DeiT-Small`) on CPU, generates patch-occlusion dust heatmaps without PyTorch in production, supports instant sensitivity threshold tuning (`< 5 ms`), estimates daily kWh / PKR losses and wash payback days, and exports formatted **CSV + PDF** inspection reports.
+`SolarWash` is an end-to-end computer-vision inspection and wash/no-wash decision assistant for rooftop solar arrays. It scores single photos, multi-image uploads, or ZIP batches using a quantized **ONNX INT8** Vision Transformer (`DeiT-Small`) on CPU, generates patch-occlusion dust heatmaps without PyTorch in production, supports instant sensitivity threshold tuning (`< 5 ms`), estimates daily kWh / PKR losses and wash payback days, and exports formatted **CSV + PDF** inspection reports.
 
 ---
 

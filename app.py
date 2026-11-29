@@ -443,9 +443,10 @@ def main() -> None:
             <h1 class="sw-title">Automated Solar Wash</h1>
             <p class="sw-subtitle">Dirty Solar Panel Detect</p>
             <p class="sw-desc">
-                Upload single rooftop solar panel photos or a ZIP batch to classify clean versus dusty modules
-                using a quantized DeiT-Small Vision Transformer (ONNX INT8). Adjust cleaning sensitivity in real
-                time, inspect localized dust heatmaps, estimate PKR payback savings, and export CSV or PDF reports.
+                Upload single rooftop solar panel photos or a ZIP batch to classify clean versus
+                dusty modules using a quantized DeiT-Small Vision Transformer (ONNX INT8). Adjust
+                cleaning sensitivity in real time, inspect localized dust heatmaps, estimate PKR
+                payback savings, and export CSV or PDF reports.
             </p>
         </div>
         """,
@@ -516,8 +517,8 @@ def main() -> None:
                         )
             else:
                 st.info(
-                    "`assets/demo_rooftop/` has no test images yet. Ensure sample `.jpg`/`.png`/`.webp` "
-                    "images exist in `assets/demo_rooftop/`."
+                    "`assets/demo_rooftop/` has no test images yet. Ensure sample "
+                    "`.jpg`/`.png`/`.webp` images exist in `assets/demo_rooftop/`."
                 )
                 if st.button(
                     "Run Synthetic Preview Demo",
